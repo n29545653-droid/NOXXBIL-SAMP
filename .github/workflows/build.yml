@@ -10,7 +10,7 @@ jobs:
       - name: Download ZIP from Drive
         run: |
           pip install gdown
-          gdown https://drive.google.com/uc?id=1EJaHz_xpz0I2UDcjbQ04n7_IXfm_I -O project.zip
+          gdown https://drive.google.com/uc?id=1EsJmHz_xPpzOI2UDcjbQD4n7_IXtfw_I -O project.zip
           unzip -q project.zip
           ls
 
