@@ -7,7 +7,8 @@ jobs:
     steps:
       - name: Download ZIP from Drive
         run: |
-          curl -L "https://drive.google.com/uc?export=download&id=1EsJmHz_xPpzOI2UDcjbQD4n7_IXtfw_I" -o project.zip
+          pip install gdown
+          gdown 1EsJmHz_xPpzOI2UDcjbQD4n7_IXtfw_I -O project.zip
           unzip -q project.zip
           ls
       - name: Setup Java 17
@@ -20,15 +21,4 @@ jobs:
           cd SAMP-Mobile-GTA-2.10
           find . -type f -exec sed -i 's|mint.splunk.com|jitpack.io|g' {} +
           mkdir -p ~/.gradle
-          cat > ~/.gradle/init.gradle <<'EOF'
-          allprojects {
-            repositories {
-              maven { url "https://jitpack.io" }
-              mavenCentral()
-              google()
-            }
-          }
-          EOF
-      - name: Build APK
-        run: |
-          cd SAMP-Mobile-GTA-2.
+          cat >
