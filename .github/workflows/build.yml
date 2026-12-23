@@ -20,6 +20,8 @@ jobs:
         run: |
           cd SAMP-Mobile-GTA-2.10
           find . -type f -exec sed -i 's|mint.splunk.com|jitpack.io|g' {} +
+          mkdir -p ~/.gradle
+          printf 'allprojects {\n repositories {\n maven { url "https://jitpack.io" }\n mavenCentral()\n google()\n }\n}\n' > ~/.gradle/init.gradle
       - name: Build APK
         run: |
           cd SAMP-Mobile-GTA-2.10
