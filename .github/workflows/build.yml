@@ -19,19 +19,28 @@ jobs:
       - name: Fix broken repo
         run: |
           cd SAMP-Mobile-GTA-2.10
-          grep -r "mint.splunk.com" . || true
-          find . -type f \( -name "*.gradle" -o -name "*.kts" -o -name "*.properties" -o -name "*.xml" -o -name "*.json" \) -exec sed -i 's|mint.splunk.com|jitpack.io|g' {} +
-          find . -type f \( -name "*.gradle" -o -name "*.kts" -o -name "*.properties" \) -exec sed -i 's|jitpack.io/github|jitpack.io/com/github|g' {} +
+          grep -r "mint.splunk.com" . || echo "no mint found in files"
+          find . -type f -exec sed -i 's|mint.splunk.com|jitpack.io|g' {} +
+          find . -type f -exec sed -i 's|jitpack.io/github|jitpack.io/com/github|g' {} +
           mkdir -p ~/.gradle
-          printf 'allprojects { repositories { maven { url "https://jitpack.io" } mavenCentral() google() } }\n' > ~/.gradle/init.gradle
+          cat > ~/.gradle/init.gradle <<'EOF'
+          allprojects {
+            repositories {
+              maven { url "https://jitpack.io" }
+              mavenCentral()
+              google()
+            }
+          }
+          gradle.projectsEvaluated {
+            allprojects {
+              repositories.removeAll { r ->
+                try { r.hasProperty('url') && r.url.toString().contains('mint.splunk') } catch (e) { false }
+              }
+            }
+          }
+          EOF
           cat ~/.gradle/init.gradle
       - name: Build APK
         run: |
           cd SAMP-Mobile-GTA-2.10
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: NOXXBIL-GTA-2.10
-          path: SAMP-Mobile-GTA-2.10/app/build/outputs/apk/debug/*.apk
+          chmod
