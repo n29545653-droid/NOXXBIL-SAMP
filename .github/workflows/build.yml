@@ -20,5 +20,14 @@ jobs:
         run: |
           cd SAMP-Mobile-GTA-2.10
           find . -type f -exec sed -i 's|mint.splunk.com|jitpack.io|g' {} +
-          mkdir -p ~/.gradle
-          cat >
+          printf 'allprojects { repositories { maven { url "https://jitpack.io" } mavenCentral() google() } }\n' > ~/.gradle/init.gradle
+      - name: Build APK
+        run: |
+          cd SAMP-Mobile-GTA-2.10
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOXXBIL-GTA-2.10
+          path: SAMP-Mobile-GTA-2.10/app/build/outputs/apk/debug/*.apk
