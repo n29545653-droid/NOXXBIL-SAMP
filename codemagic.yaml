@@ -1,0 +1,64 @@
+workflows:
+  android-workflow:
+    name: NOXXBIL APK
+    instance_type: mac_mini_m1
+    max_build_duration: 60
+    environment:
+      java: 17
+    scripts:
+      - name: Download Project
+        script: |
+          pip3 install --upgrade gdown
+          gdown 1EsJmHz_xPpzOI2UDcjbQD4n7_IXtfw_I -O project.zip
+          unzip -q project.zip -d project
+          ls project/
+      - name: Fix broken repo + playerTabList
+        script: |
+          PROJECT_DIR=$(find project -name gradlew | head -n 1 | xargs dirname)
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $CM_ENV
+          cd $PROJECT_DIR
+          python3 <<'PYEOF'
+          import pathlib
+          for p in list(pathlib.Path('.').rglob('*.gradle')) + list(pathlib.Path('.').rglob('*.gradle.kts')) + list(pathlib.Path('.').rglob('*.properties')):
+              try:
+                  t = p.read_text(errors='ignore')
+              except:
+                  continue
+              orig = t
+              t = t.replace('amitshekharit', 'amitshekhariitbhu')
+              t = t.replace('PRDownloader:1.0.1', 'PRDownloader:1.0.2')
+              t = t.replace('mint.splunk.com', 'jitpack.io')
+              if t != orig:
+                  p.write_text(t)
+                  print('fixed', p)
+          PYEOF
+          echo "=== FIX gui.h ==="
+          python3 <<'PYEOF'
+          import pathlib
+          for gui in pathlib.Path('.').rglob('gui.h'):
+              t = gui.read_text(errors='ignore')
+              if 'playerTabList.h' in t:
+                  lines = []
+                  for line in t.splitlines():
+                      if 'playerTabList.h' in line and '#include' in line:
+                          lines.append('// REMOVED BY FIX: ' + line)
+                          lines.append('class CPlayerTabList;')
+                      else:
+                          lines.append(line)
+                  gui.write_text('\n'.join(lines) + '\n')
+                  print('gui.h FIXED!', gui)
+          PYEOF
+          mkdir -p app/src/main/cpp/samp/widgets
+          mkdir -p app/src/main/cpp/samp/gui/samp/widgets
+          printf '#pragma once\nclass CPlayerTabList { public: void* dummy; };\n' > app/src/main/cpp/samp/widgets/playerTabList.h
+          cp app/src/main/cpp/samp/widgets/playerTabList.h app/src/main/cpp/samp/widgets/PlayerTabList.h
+          cp app/src/main/cpp/samp/widgets/playerTabList.h app/src/main/cpp/samp/gui/samp/widgets/playerTabList.h
+          ls -lh app/src/main/cpp/samp/widgets/
+      - name: Build APK
+        script: |
+          cd $PROJECT_DIR
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+    artifacts:
+      - project/**/app/build/outputs/apk/debug/*.apk
+      - $PROJECT_DIR/**/app/build/outputs/apk/debug/*.apk
