@@ -8,9 +8,9 @@ jobs:
       - name: Download ZIP from Drive
         run: |
           pip install gdown
-          curl -L "https://drive.google.com/uc?export=download&id=1EsJmHz_xPpzOI2UDcjbQD4n7_IXtfw_I" -o project.zip
+          gdown --fuzzy https://drive.google.com/file/d/1EsJmHz_xPpzOI2UDcjbQD4n7_IXtfw_I/view?usp=drivesdk -O project.zip
           unzip -q project.zip
-          ls.
+          ls
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
