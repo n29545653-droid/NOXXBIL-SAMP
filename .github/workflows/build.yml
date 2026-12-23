@@ -32,28 +32,4 @@ jobs:
         run: |
           set -euo pipefail
 
-          GRADLE_FILE=$(find project -type f -name gradlew | head -n 1)
-
-          if [ -z "$GRADLE_FILE" ]; then
-            echo "ERROR: gradlew not found"
-            find project -maxdepth 4 -type f | head -200
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$GRADLE_FILE")
-          PROJECT_DIR=$(realpath "$PROJECT_DIR")
-
-          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
-          echo "Found project: $PROJECT_DIR"
-          ls -la "$PROJECT_DIR"
-
-      - name: Fix broken repo - Tambah Jitpack
-        working-directory: ${{ steps.project.outputs.dir }}
-        run: |
-          set -euo pipefail
-          # FIX NAMA YANG SALAH KETIK - INI KUNCINYA!
-          find . -type f -name "*.gradle*" -exec sed -i 's|amitshekharit|amitshekhariitbhu|g' {} +
-          find . -type f -name "*.gradle*" -exec sed -i 's|PRDownloader:1.0.1|PRDownloader:1.0.2|g' {} +
-          find . -type f -exec sed -i 's|mint.splunk.com|jitpack.io|g' {} +
-          # HAPUS PENJAHATNYA - FAIL_ON_PROJECT_REPOS
-          find . -name "settings.gradle*" -type
+          GRADLE_FILE=$(find project
