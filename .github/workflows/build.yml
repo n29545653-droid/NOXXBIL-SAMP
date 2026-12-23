@@ -8,7 +8,7 @@ jobs:
       - name: Download ZIP from Drive
         run: |
           pip install gdown
-          gdown --fuzzy https://drive.google.com/uc?id=1EsJmHz_xPpz012UOcjbQ04n7_iXtfw_I -O project.zip || curl -L "https://drive.google.com/uc?export=download&id=1EsJmHz_xPpz012UOcjbQ04n7_iXtfw_I" -o project.zip
+          gdown --fuzzy https://drive.google.com/file/d/1EsJmHz_xPpzOI2UDcjbQD4n7_IXtfw_I/view?usp=drivesdk -O project.zip
           unzip -q project.zip
           ls
       - name: Setup Java 17
@@ -19,9 +19,7 @@ jobs:
       - name: Fix broken repo
         run: |
           cd SAMP-Mobile-GTA-2.10
-          grep -r "mint.splunk.com" . || echo "no mint found in files"
           find . -type f -exec sed -i 's|mint.splunk.com|jitpack.io|g' {} +
-          find . -type f -exec sed -i 's|jitpack.io/github|jitpack.io/com/github|g' {} +
           mkdir -p ~/.gradle
           cat > ~/.gradle/init.gradle <<'EOF'
           allprojects {
@@ -31,16 +29,14 @@ jobs:
               google()
             }
           }
-          gradle.projectsEvaluated {
-            allprojects {
-              repositories.removeAll { r ->
-                try { r.hasProperty('url') && r.url.toString().contains('mint.splunk') } catch (e) { false }
-              }
-            }
-          }
           EOF
-          cat ~/.gradle/init.gradle
       - name: Build APK
         run: |
           cd SAMP-Mobile-GTA-2.10
-          chmod
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOXXBIL-GTA-2.10
+          path: SAMP-Mobile-GTA-2.10/app/build/outputs/apk/debug/*.apk
