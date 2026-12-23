@@ -30,6 +30,124 @@ jobs:
       - name: Locate Android Project
         id: project
         run: |
-          set -euo pipefail
+          python3 <<'PYEOF'
+          import pathlib, os
+          found = list(pathlib.Path('project').rglob('gradlew'))
+          if not found:
+              print('ERROR: gradlew not found')
+              for p in list(pathlib.Path('project').rglob('*'))[:200]:
+                  print(p)
+              raise SystemExit(1)
+          project_dir = str(found[0].parent.resolve())
+          print('Found project:', project_dir)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('dir=' + project_dir + '\n')
+          PYEOF
 
-          GRADLE_FILE=$(find project
+      - name: Fix broken repo - Tambah Jitpack
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          set -euo pipefail
+          python3 <<'PYEOF'
+          import pathlib
+          for p in pathlib.Path('.').rglob('*'):
+              if p.is_file() and p.suffix in ('.gradle', '.kts', '.properties', '.xml', '.java', '.kt'):
+                  try:
+                      t = p.read_text(errors='ignore')
+                  except:
+                      continue
+                  orig = t
+                  t = t.replace('amitshekharit', 'amitshekhariitbhu')
+                  t = t.replace('PRDownloader:1.0.1', 'PRDownloader:1.0.2')
+                  t = t.replace('mint.splunk.com', 'jitpack.io')
+                  t = t.replace('FAIL_ON_PROJECT_REPOS', 'PREFER_SETTINGS')
+                  if 'repositoriesMode' in t:
+                      t = '\n'.join([l for l in t.splitlines() if 'repositoriesMode' not in l])
+                  if t != orig:
+                      p.write_text(t)
+                      print('fixed', p)
+          files = list(pathlib.Path('.').rglob('build.gradle')) + list(pathlib.Path('.').rglob('settings.gradle')) + list(pathlib.Path('.').rglob('build.gradle.kts')) + list(pathlib.Path('.').rglob('settings.gradle.kts'))
+          for p in files:
+              t = p.read_text(errors='ignore')
+              print('--- BEFORE', p)
+              print(t[:2000])
+              if 'jitpack.io' not in t:
+                  if p.suffix == '.kts':
+                      t = t.replace('mavenCentral()', 'mavenCentral()\n        maven { url = uri("https://jitpack.io") }')
+                  else:
+                      t = t.replace('mavenCentral()', 'mavenCentral()\n        maven { url "https://jitpack.io" }')
+                      t = t.replace('google()', 'google()\n        maven { url "https://jitpack.io" }')
+                  p.write_text(t)
+                  print('patched', p)
+          PYEOF
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle <<'EOF'
+          settingsEvaluated { settings ->
+            settings.dependencyResolutionManagement {
+              repositories {
+                maven { url 'https://jitpack.io' }
+                mavenCentral()
+                google()
+              }
+            }
+          }
+          allprojects {
+            repositories {
+              maven { url 'https://jitpack.io' }
+              mavenCentral()
+              google()
+            }
+          }
+          EOF
+          cat ~/.gradle/init.gradle
+          echo "=== SETTINGS.GRADLE SESUDAH FIX ==="
+          cat settings.gradle || cat settings.gradle.kts || true
+
+      - name: Check Gradle Configuration
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          if [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ]; then
+            echo "ERROR: settings.gradle not found"
+            exit 1
+          fi
+          echo "Checking Splunk references..."
+          grep -RniE 'mint\.splunk\.com|com\.splunk\.mint' --include='*.gradle' --include='*.gradle.kts' --include='*.properties' . || true
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Check Gradle Version
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          ./gradlew --version
+
+      - name: Build NOXXBIL APK
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace --warning-mode all assembleDebug 2>&1 | tee build.log
+
+      - name: Upload Build Log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOXXBIL-Build-Log
+          path: ${{ steps.project.outputs.dir }}/build.log
+          if-no-files-found: ignore
+
+      - name: Find APK
+        if: success()
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          echo "Searching for APK files..."
+          find . -type f -name "*.apk" -print
+
+      - name: Upload APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOXXBIL-GTA-2.10
+          path: ${{ steps.project.outputs.dir }}/**/*.apk
+          if-no-files-found: error
