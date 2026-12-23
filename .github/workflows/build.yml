@@ -8,7 +8,7 @@ jobs:
       - name: Download ZIP from Drive
         run: |
           pip install gdown
-          gdown https://drive.google.com/uc?id=1EsJmHz_xPpz012UOcjbQ04n7_iXtfw_I -O project.zip
+          gdown --fuzzy https://drive.google.com/uc?id=1EsJmHz_xPpz012UOcjbQ04n7_iXtfw_I -O project.zip || curl -L "https://drive.google.com/uc?export=download&id=1EsJmHz_xPpz012UOcjbQ04n7_iXtfw_I" -o project.zip
           unzip -q project.zip
           ls
       - name: Setup Java 17
@@ -19,9 +19,12 @@ jobs:
       - name: Fix broken repo
         run: |
           cd SAMP-Mobile-GTA-2.10
-          find . -name "*.gradle" -type f -exec sed -i 's|mint.splunk.com|jitpack.io|g' {} +
-          find . -name "*.gradle" -type f -exec sed -i 's|jitpack.io/github|jitpack.io/com/github|g' {} +
-          grep -r "jitpack" --include="*.gradle" . || true
+          grep -r "mint.splunk.com" . || true
+          find . -type f \( -name "*.gradle" -o -name "*.kts" -o -name "*.properties" -o -name "*.xml" -o -name "*.json" \) -exec sed -i 's|mint.splunk.com|jitpack.io|g' {} +
+          find . -type f \( -name "*.gradle" -o -name "*.kts" -o -name "*.properties" \) -exec sed -i 's|jitpack.io/github|jitpack.io/com/github|g' {} +
+          mkdir -p ~/.gradle
+          printf 'allprojects { repositories { maven { url "https://jitpack.io" } mavenCentral() google() } }\n' > ~/.gradle/init.gradle
+          cat ~/.gradle/init.gradle
       - name: Build APK
         run: |
           cd SAMP-Mobile-GTA-2.10
