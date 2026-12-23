@@ -138,7 +138,11 @@ jobs:
         working-directory: ${{ steps.project.outputs.dir }}
         run: |
           echo "=== ERROR ASLI ==="
-          grep -i -E "error:|FAILED|ninja: error|FAILED:" build.log | head -n 100 || true
+          grep -a -n -i -C 3 "error:" build.log | head -n 200 || true
+          echo "=== FAILED ==="
+          grep -a -n "FAILED" build.log | head -n 100 || true
+          echo "=== NINJA ==="
+          grep -a -n -i "ninja" build.log | head -n 100 || true
 
       - name: Upload Build Log
         if: always()
