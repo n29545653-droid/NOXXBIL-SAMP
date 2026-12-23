@@ -1,4 +1,3 @@
-
 name: Build NOXXBIL APK
 
 on:
@@ -48,6 +47,22 @@ jobs:
           echo "Found project: $PROJECT_DIR"
           ls -la "$PROJECT_DIR"
 
+      - name: Fix broken repo - Tambah Jitpack
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          set -euo pipefail
+          find . -type f -exec sed -i 's|mint.splunk.com|jitpack.io|g' {} +
+          python3 -c "
+          import pathlib
+          for p in pathlib.Path('.').rglob('build.gradle'):
+              t = p.read_text(errors='ignore')
+              if 'jitpack.io' not in t:
+                  t = t.replace('mavenCentral()', 'mavenCentral()\n        maven { url \"https://jitpack.io\" }')
+                  t = t.replace('google()', 'google()\n        maven { url \"https://jitpack.io\" }')
+                  p.write_text(t)
+          print('patched')
+          "
+
       - name: Check Gradle Configuration
         working-directory: ${{ steps.project.outputs.dir }}
         run: |
@@ -92,10 +107,17 @@ jobs:
           path: ${{ steps.project.outputs.dir }}/build.log
           if-no-files-found: ignore
 
+      - name: Find APK
+        if: success()
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          echo "Searching for APK files..."
+          find . -type f -name "*.apk" -print
+
       - name: Upload APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: NOXXBIL-GTA-2.10
-          path: ${{ steps.project.outputs.dir }}/**/build/outputs/apk/debug/*.apk
+          path: ${{ steps.project.outputs.dir }}/**/*.apk
           if-no-files-found: error
