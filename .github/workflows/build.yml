@@ -52,11 +52,16 @@ jobs:
         run: |
           set -euo pipefail
           find . -type f -exec sed -i 's|mint.splunk.com|jitpack.io|g' {} +
+          # HAPUS PENJAHATNYA - FAIL_ON_PROJECT_REPOS
+          find . -name "settings.gradle*" -type f -exec sed -i 's|FAIL_ON_PROJECT_REPOS|PREFER_SETTINGS|g' {} +
+          find . -name "settings.gradle*" -type f -exec sed -i '/repositoriesMode/d' {} +
           python3 <<'PYEOF'
           import pathlib
           files = list(pathlib.Path('.').rglob('build.gradle')) + list(pathlib.Path('.').rglob('settings.gradle')) + list(pathlib.Path('.').rglob('build.gradle.kts')) + list(pathlib.Path('.').rglob('settings.gradle.kts'))
           for p in files:
               t = p.read_text(errors='ignore')
+              print('--- BEFORE', p)
+              print(t[:2000])
               if 'jitpack.io' not in t:
                   if p.suffix == '.kts':
                       t = t.replace('mavenCentral()', 'mavenCentral()\n        maven { url = uri("https://jitpack.io") }')
@@ -68,6 +73,15 @@ jobs:
           PYEOF
           mkdir -p ~/.gradle
           cat > ~/.gradle/init.gradle <<'EOF'
+          settingsEvaluated { settings ->
+            settings.dependencyResolutionManagement {
+              repositories {
+                maven { url 'https://jitpack.io' }
+                mavenCentral()
+                google()
+              }
+            }
+          }
           allprojects {
             repositories {
               maven { url 'https://jitpack.io' }
@@ -77,6 +91,8 @@ jobs:
           }
           EOF
           cat ~/.gradle/init.gradle
+          echo "=== SETTINGS.GRADLE SESUDAH FIX ==="
+          cat settings.gradle || cat settings.gradle.kts || true
 
       - name: Check Gradle Configuration
         working-directory: ${{ steps.project.outputs.dir }}
