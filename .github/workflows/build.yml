@@ -1,42 +1,47 @@
+
 name: Build NOXXBIL APK
+
 on:
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Download ZIP from Drive
         run: |
           pip install gdown
           gdown 1EsJmHz_xPpzOI2UDcjbQD4n7_IXtfw_I -O project.zip
           unzip -q project.zip
-          ls
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-      - name: Fix broken repo
+          ls -la
+
+      - name: Check project files
         run: |
           cd SAMP-Mobile-GTA-2.10
-          find . -type f -exec sed -i 's|mint.splunk.com|jitpack.io|g' {} +
-          python3 -c "
-          import pathlib
-          for p in pathlib.Path('.').rglob('build.gradle'):
-              t = p.read_text(errors='ignore')
-              if 'jitpack.io' not in t:
-                  t = t.replace('mavenCentral()', 'mavenCentral()\n        maven { url \"https://jitpack.io\" }')
-                  t = t.replace('google()', 'google()\n        maven { url \"https://jitpack.io\" }')
-                  p.write_text(t)
-          print('patched')
-          "
-      - name: Build APK
+          ls -la
+          test -f gradlew
+          test -f settings.gradle -o -f settings.gradle.kts
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build NOXXBIL APK
         run: |
           cd SAMP-Mobile-GTA-2.10
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew --no-daemon assembleDebug --stacktrace
+
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: NOXXBIL-GTA-2.10
           path: SAMP-Mobile-GTA-2.10/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
