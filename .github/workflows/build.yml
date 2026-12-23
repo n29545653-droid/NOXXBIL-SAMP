@@ -106,25 +106,26 @@ jobs:
           cat ~/.gradle/init.gradle
           python3 <<'PYEOF'
           import pathlib, shutil
-          # FIX HURUF BESAR-KECIL - PlayerTabList.h -> playerTabList.h
-          for widgets in pathlib.Path('.').rglob('widgets'):
-              if widgets.is_dir():
-                  print('widgets found:', widgets)
-                  for f in list(widgets.iterdir()):
-                      if f.is_file():
-                          lower = widgets / (f.name[0].lower() + f.name[1:])
-                          if str(lower) != str(f) and not lower.exists():
-                              shutil.copyfile(f, lower)
-                              print('copied', f.name, '->', lower.name)
+          # FIX playerTabList.h - BIKIN LANGSUNG DI TEMPAT YANG DICARI gui.h
+          for gui in pathlib.Path('.').rglob('gui.h'):
+              print('gui.h found:', gui)
+              for cpp in pathlib.Path('.').rglob('cpp'):
+                  if cpp.is_dir():
+                      target = cpp / 'samp' / 'widgets' / 'playerTabList.h'
+                      print('checking target:', target, 'exists?', target.exists())
+                      if not target.exists():
+                          found_any = [p for p in pathlib.Path('.').rglob('*') if p.is_file() and p.name.lower() == 'playertablist.h']
+                          print('found_any:', found_any)
+                          if found_any:
+                              target.parent.mkdir(parents=True, exist_ok=True)
+                              shutil.copyfile(found_any[0], target)
+                              print('copied from', found_any[0], '->', target)
+                          else:
+                              target.parent.mkdir(parents=True, exist_ok=True)
+                              target.write_text('#pragma once\n// stub auto-generated - file hilang dari ZIP\nclass CPlayerTabList { public: void* dummy; };\n')
+                              print('created stub:', target)
           for p in pathlib.Path('.').rglob('playerTabList.h'):
-              print('playerTabList.h now exists:', p)
-          found = list(pathlib.Path('.').rglob('playerTabList.h'))
-          if not found:
-              for widgets in pathlib.Path('.').rglob('widgets'):
-                  if widgets.is_dir():
-                      stub = widgets / 'playerTabList.h'
-                      stub.write_text('#pragma once\n// stub auto-generated\nclass CPlayerTabList { public: void* dummy; };\n')
-                      print('created stub:', stub)
+              print('playerTabList.h NOW EXISTS:', p)
           PYEOF
 
       - name: Check Gradle Configuration
