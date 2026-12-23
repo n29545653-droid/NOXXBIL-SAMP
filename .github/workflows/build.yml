@@ -1,8 +1,6 @@
 name: Build NOXXBIL APK
-
 on:
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -10,24 +8,27 @@ jobs:
       - name: Download ZIP from Drive
         run: |
           pip install gdown
-          gdown https://drive.google.com/uc?id=1EsJmHz_xPpzOI2UDcjbQD4n7_IXtfw_I -O project.zip
+          gdown https://drive.google.com/uc?id=1EsJmHz_xPpz012UOcjbQ04n7_iXtfw_I -O project.zip
           unzip -q project.zip
           ls
-
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
-
+      - name: Fix broken repo
+        run: |
+          cd SAMP-Mobile-GTA-2.10
+          find . -name "*.gradle" -type f -exec sed -i 's|mint.splunk.com|jitpack.io|g' {} +
+          find . -name "*.gradle" -type f -exec sed -i 's|jitpack.io/github|jitpack.io/com/github|g' {} +
+          grep -r "jitpack" --include="*.gradle" . || true
       - name: Build APK
         run: |
           cd SAMP-Mobile-GTA-2.10
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: NOXXBIL-APK
+          name: NOXXBIL-GTA-2.10
           path: SAMP-Mobile-GTA-2.10/app/build/outputs/apk/debug/*.apk
