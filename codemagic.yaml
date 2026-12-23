@@ -43,6 +43,7 @@ workflows:
                       if 'playerTabList.h' in line and '#include' in line:
                           lines.append('// REMOVED BY FIX: ' + line)
                           lines.append('class CPlayerTabList;')
+                          lines.append('using PlayerTabList = CPlayerTabList;')
                       else:
                           lines.append(line)
                   gui.write_text('\n'.join(lines) + '\n')
@@ -50,7 +51,7 @@ workflows:
           PYEOF
           mkdir -p app/src/main/cpp/samp/widgets
           mkdir -p app/src/main/cpp/samp/gui/samp/widgets
-          printf '#pragma once\nclass CPlayerTabList { public: void* dummy; };\n' > app/src/main/cpp/samp/widgets/playerTabList.h
+          printf '#pragma once\nclass CPlayerTabList { public: void* dummy; };\nusing PlayerTabList = CPlayerTabList;\n' > app/src/main/cpp/samp/widgets/playerTabList.h
           cp app/src/main/cpp/samp/widgets/playerTabList.h app/src/main/cpp/samp/widgets/PlayerTabList.h
           cp app/src/main/cpp/samp/widgets/playerTabList.h app/src/main/cpp/samp/gui/samp/widgets/playerTabList.h
           ls -lh app/src/main/cpp/samp/widgets/
