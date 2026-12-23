@@ -8,7 +8,7 @@ jobs:
       - name: Download ZIP from Drive
         run: |
           pip install gdown
-          gdown --fuzzy https://drive.google.com/file/d/1EsJmHz_xPpzOI2UDcjbQD4n7_IXtfw_I/view?usp=drivesdk -O project.zip
+          gdown https://drive.google.com/file/d/1EsJmHz_xPpzOI2UDcjbQD4n7_IXtfw_I/view?usp=drivesdk -O project.zip
           unzip -q project.zip
           ls
       - name: Setup Java 17
