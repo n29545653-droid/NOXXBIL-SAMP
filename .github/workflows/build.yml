@@ -4,9 +4,13 @@ name: Build NOXXBIL APK
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
 
     steps:
       - name: Setup Java 17
@@ -14,34 +18,87 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
-      - name: Download ZIP from Drive
+      - name: Download Project from Google Drive
         run: |
-          pip install gdown
+          set -euo pipefail
+          python -m pip install --upgrade gdown
           gdown 1EsJmHz_xPpzOI2UDcjbQD4n7_IXtfw_I -O project.zip
-          unzip -q project.zip
-          ls -la
+          test -s project.zip
+          unzip -q project.zip -d project
+          echo "Project downloaded successfully"
 
-      - name: Check project files
+      - name: Locate Android Project
+        id: project
         run: |
-          cd SAMP-Mobile-GTA-2.10
-          ls -la
-          test -f gradlew
-          test -f settings.gradle -o -f settings.gradle.kts
+          set -euo pipefail
+
+          GRADLE_FILE=$(find project -type f -name gradlew | head -n 1)
+
+          if [ -z "$GRADLE_FILE" ]; then
+            echo "ERROR: gradlew not found"
+            find project -maxdepth 4 -type f | head -200
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$GRADLE_FILE")
+          PROJECT_DIR=$(realpath "$PROJECT_DIR")
+
+          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Found project: $PROJECT_DIR"
+          ls -la "$PROJECT_DIR"
+
+      - name: Check Gradle Configuration
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          set -euo pipefail
+
+          chmod +x gradlew
+
+          if [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ]; then
+            echo "ERROR: settings.gradle not found"
+            exit 1
+          fi
+
+          echo "Checking Splunk references..."
+          grep -RniE 'mint\.splunk\.com|com\.splunk\.mint' \
+            --include='*.gradle' \
+            --include='*.gradle.kts' \
+            --include='*.properties' \
+            . || true
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build NOXXBIL APK
+      - name: Check Gradle Version
+        working-directory: ${{ steps.project.outputs.dir }}
         run: |
-          cd SAMP-Mobile-GTA-2.10
-          chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug --stacktrace
+          ./gradlew --version
+
+      - name: Build NOXXBIL APK
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon \
+            --stacktrace \
+            --warning-mode all \
+            assembleDebug 2>&1 | tee build.log
+
+      - name: Upload Build Log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOXXBIL-Build-Log
+          path: |
+            ${{ steps.project.outputs.dir }}/build.log
+          if-no-files-found: ignore
 
       - name: Upload APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: NOXXBIL-GTA-2.10
-          path: SAMP-Mobile-GTA-2.10/app/build/outputs/apk/debug/*.apk
+          path: |
+            ${{ steps.project.outputs.dir }}/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
