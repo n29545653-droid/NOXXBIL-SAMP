@@ -7,8 +7,7 @@ jobs:
     steps:
       - name: Download ZIP from Drive
         run: |
-          pip install gdown
-          gdown --fuzzy https://drive.google.com/file/d/1EsJmHz_xPpzOI2UDcjbQD4n7_IXtfw_I/view?usp=drivesdk -O project.zip
+          curl -L "https://drive.google.com/uc?export=download&id=1EsJmHz_xPpzOI2UDcjbQD4n7_IXtfw_I" -o project.zip
           unzip -q project.zip
           ls
       - name: Setup Java 17
@@ -32,11 +31,4 @@ jobs:
           EOF
       - name: Build APK
         run: |
-          cd SAMP-Mobile-GTA-2.10
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: NOXXBIL-GTA-2.10
-          path: SAMP-Mobile-GTA-2.10/app/build/outputs/apk/debug/*.apk
+          cd SAMP-Mobile-GTA-2.
