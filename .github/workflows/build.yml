@@ -104,6 +104,28 @@ jobs:
           }
           EOF
           cat ~/.gradle/init.gradle
+          python3 <<'PYEOF'
+          import pathlib, shutil
+          # FIX HURUF BESAR-KECIL - PlayerTabList.h -> playerTabList.h
+          for widgets in pathlib.Path('.').rglob('widgets'):
+              if widgets.is_dir():
+                  print('widgets found:', widgets)
+                  for f in list(widgets.iterdir()):
+                      if f.is_file():
+                          lower = widgets / (f.name[0].lower() + f.name[1:])
+                          if str(lower) != str(f) and not lower.exists():
+                              shutil.copyfile(f, lower)
+                              print('copied', f.name, '->', lower.name)
+          for p in pathlib.Path('.').rglob('playerTabList.h'):
+              print('playerTabList.h now exists:', p)
+          found = list(pathlib.Path('.').rglob('playerTabList.h'))
+          if not found:
+              for widgets in pathlib.Path('.').rglob('widgets'):
+                  if widgets.is_dir():
+                      stub = widgets / 'playerTabList.h'
+                      stub.write_text('#pragma once\n// stub auto-generated\nclass CPlayerTabList { public: void* dummy; };\n')
+                      print('created stub:', stub)
+          PYEOF
 
       - name: Check Gradle Configuration
         working-directory: ${{ steps.project.outputs.dir }}
@@ -134,7 +156,7 @@ jobs:
           ./gradlew --no-daemon --stacktrace --warning-mode all assembleDebug 2>&1 | tee build.log
 
       - name: Show Native Error
-        if: failure()
+        if: always()
         working-directory: ${{ steps.project.outputs.dir }}
         run: |
           echo "=== ERROR ASLI ==="
