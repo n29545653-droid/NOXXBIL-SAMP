@@ -20,8 +20,16 @@ jobs:
         run: |
           cd SAMP-Mobile-GTA-2.10
           find . -type f -exec sed -i 's|mint.splunk.com|jitpack.io|g' {} +
-          mkdir -p ~/.gradle
-          printf 'allprojects {\n repositories {\n maven { url "https://jitpack.io" }\n mavenCentral()\n google()\n }\n}\n' > ~/.gradle/init.gradle
+          python3 -c "
+          import pathlib
+          for p in pathlib.Path('.').rglob('build.gradle'):
+              t = p.read_text(errors='ignore')
+              if 'jitpack.io' not in t:
+                  t = t.replace('mavenCentral()', 'mavenCentral()\n        maven { url \"https://jitpack.io\" }')
+                  t = t.replace('google()', 'google()\n        maven { url \"https://jitpack.io\" }')
+                  p.write_text(t)
+          print('patched')
+          "
       - name: Build APK
         run: |
           cd SAMP-Mobile-GTA-2.10
