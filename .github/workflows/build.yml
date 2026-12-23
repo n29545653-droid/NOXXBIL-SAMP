@@ -56,7 +56,6 @@ jobs:
           set -euo pipefail
           python3 <<'PYEOF'
           import pathlib
-          # CUMA UBAH FILE GRADLE DOANG, JANGAN SENTUH .java / .xml BIAR GAK RUSAK!
           for p in list(pathlib.Path('.').rglob('*.gradle')) + list(pathlib.Path('.').rglob('*.gradle.kts')) + list(pathlib.Path('.').rglob('*.properties')):
               try:
                   t = p.read_text(errors='ignore')
@@ -106,7 +105,6 @@ jobs:
           cat ~/.gradle/init.gradle
           python3 <<'PYEOF'
           import pathlib, shutil
-          # FIX playerTabList.h - BIKIN LANGSUNG DI TEMPAT YANG DICARI gui.h
           for gui in pathlib.Path('.').rglob('gui.h'):
               print('gui.h found:', gui)
               for cpp in pathlib.Path('.').rglob('cpp'):
