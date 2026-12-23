@@ -52,16 +52,31 @@ jobs:
         run: |
           set -euo pipefail
           find . -type f -exec sed -i 's|mint.splunk.com|jitpack.io|g' {} +
-          python3 -c "
+          python3 <<'PYEOF'
           import pathlib
-          for p in pathlib.Path('.').rglob('build.gradle'):
+          files = list(pathlib.Path('.').rglob('build.gradle')) + list(pathlib.Path('.').rglob('settings.gradle')) + list(pathlib.Path('.').rglob('build.gradle.kts')) + list(pathlib.Path('.').rglob('settings.gradle.kts'))
+          for p in files:
               t = p.read_text(errors='ignore')
               if 'jitpack.io' not in t:
-                  t = t.replace('mavenCentral()', 'mavenCentral()\n        maven { url \"https://jitpack.io\" }')
-                  t = t.replace('google()', 'google()\n        maven { url \"https://jitpack.io\" }')
+                  if p.suffix == '.kts':
+                      t = t.replace('mavenCentral()', 'mavenCentral()\n        maven { url = uri("https://jitpack.io") }')
+                  else:
+                      t = t.replace('mavenCentral()', 'mavenCentral()\n        maven { url "https://jitpack.io" }')
+                      t = t.replace('google()', 'google()\n        maven { url "https://jitpack.io" }')
                   p.write_text(t)
-          print('patched')
-          "
+                  print('patched', p)
+          PYEOF
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle <<'EOF'
+          allprojects {
+            repositories {
+              maven { url 'https://jitpack.io' }
+              mavenCentral()
+              google()
+            }
+          }
+          EOF
+          cat ~/.gradle/init.gradle
 
       - name: Check Gradle Configuration
         working-directory: ${{ steps.project.outputs.dir }}
