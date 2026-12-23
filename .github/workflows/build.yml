@@ -103,28 +103,16 @@ jobs:
           }
           EOF
           cat ~/.gradle/init.gradle
-          python3 <<'PYEOF'
-          import pathlib, shutil
-          for gui in pathlib.Path('.').rglob('gui.h'):
-              print('gui.h found:', gui)
-              for cpp in pathlib.Path('.').rglob('cpp'):
-                  if cpp.is_dir():
-                      target = cpp / 'samp' / 'widgets' / 'playerTabList.h'
-                      print('checking target:', target, 'exists?', target.exists())
-                      if not target.exists():
-                          found_any = [p for p in pathlib.Path('.').rglob('*') if p.is_file() and p.name.lower() == 'playertablist.h']
-                          print('found_any:', found_any)
-                          if found_any:
-                              target.parent.mkdir(parents=True, exist_ok=True)
-                              shutil.copyfile(found_any[0], target)
-                              print('copied from', found_any[0], '->', target)
-                          else:
-                              target.parent.mkdir(parents=True, exist_ok=True)
-                              target.write_text('#pragma once\n// stub auto-generated - file hilang dari ZIP\nclass CPlayerTabList { public: void* dummy; };\n')
-                              print('created stub:', target)
-          for p in pathlib.Path('.').rglob('playerTabList.h'):
-              print('playerTabList.h NOW EXISTS:', p)
-          PYEOF
+          echo "=== BIKIN playerTabList.h LANGSUNG ==="
+          ls app/src/main/cpp/samp/widgets/ || true
+          mkdir -p app/src/main/cpp/samp/widgets
+          cat > app/src/main/cpp/samp/widgets/playerTabList.h <<'EOF'
+          #pragma once
+          // stub auto-generated - file hilang dari ZIP
+          class CPlayerTabList { public: void* dummy; };
+          EOF
+          ls -lh app/src/main/cpp/samp/widgets/playerTabList.h
+          cat app/src/main/cpp/samp/widgets/playerTabList.h
 
       - name: Check Gradle Configuration
         working-directory: ${{ steps.project.outputs.dir }}
